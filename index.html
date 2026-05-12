@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>蓟镇长城烽传系统 AR</title>
+
+  <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", "SimSun", serif;
+      background: #000;
+    }
+
+    .info-panel {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 650px;
+      max-width: 82vw;
+      padding: 18px 36px 22px;
+      z-index: 999;
+      text-align: center;
+      color: #f8e6b8;
+      background: linear-gradient(180deg, rgba(7, 17, 31, 0.92), rgba(7, 17, 31, 0.72));
+      border: 2px solid rgba(214, 176, 106, 0.95);
+      border-radius: 16px;
+      box-shadow: 0 0 26px rgba(214, 176, 106, 0.38), inset 0 0 22px rgba(214, 176, 106, 0.13);
+    }
+
+    .info-panel::before,
+    .info-panel::after {
+      content: "";
+      position: absolute;
+      left: 44px;
+      right: 44px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(214, 176, 106, 0.95), transparent);
+    }
+
+    .info-panel::before {
+      top: 12px;
+    }
+
+    .info-panel::after {
+      bottom: 12px;
+    }
+
+    .info-title {
+      display: inline-block;
+      padding: 2px 34px 10px;
+      margin-bottom: 10px;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #ffe7aa;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      border-bottom: 1px solid rgba(214, 176, 106, 0.82);
+    }
+
+    .info-text {
+      margin: 0 auto;
+      max-width: 560px;
+      font-size: 18px;
+      line-height: 1.85;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: rgba(255, 246, 222, 0.96);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+
+    .ui {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 34px;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      z-index: 999;
+    }
+
+    button {
+      min-width: 135px;
+      padding: 12px 24px;
+      border-radius: 30px;
+      border: 1.6px solid rgba(214, 176, 106, 0.95);
+      background: linear-gradient(180deg, rgba(8, 19, 33, 0.95), rgba(5, 11, 20, 0.92));
+      color: #ffd783;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(214, 176, 106, 0.24), inset 0 0 10px rgba(214, 176, 106, 0.1);
+    }
+
+    button.active {
+      background: linear-gradient(180deg, rgba(126, 86, 31, 0.96), rgba(55, 38, 18, 0.96));
+      color: #fff3cf;
+      box-shadow: 0 0 20px rgba(214, 176, 106, 0.62), inset 0 0 12px rgba(255, 226, 160, 0.22);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="info-panel">
+    <div id="infoTitle" class="info-title">敌军来袭</div>
+    <p id="infoText" class="info-text">
+      当边墙守军发现敌军逼近时，守军立即警戒，并准备通过烽、燧等方式传递军情。
+    </p>
+  </div>
+
+  <div class="ui">
+    <button id="btnEnemy" class="active" onclick="showEnemy()">敌军来袭</button>
+    <button id="btnDay" onclick="showDay()">昼烽：白天生烟</button>
+    <button id="btnNight" onclick="showNight()">夜燧：夜晚生火</button>
+  </div>
+
+ <a-scene
+  mindar-image="imageTargetSrc: ./targets.mind; autoStart: true;"
+  color-space="sRGB"
+  renderer="colorManagement: true, physicallyCorrectLights"
+  vr-mode-ui="enabled: false"
+  device-orientation-permission-ui="enabled: false">
+
+  <a-assets timeout="3000">
+    <img id="enemyImg" src="./assets/enemy.jpg">
+
+    <video
+      id="dayVideo"
+      src="./assets/day.mp4"
+      preload="auto"
+      loop
+      playsinline
+      webkit-playsinline>
+    </video>
+
+    <video
+      id="nightVideo"
+      src="./assets/night.mp4"
+      preload="auto"
+      loop
+      playsinline
+      webkit-playsinline>
+    </video>
+  </a-assets>
+
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+  <a-entity mindar-image-target="targetIndex: 0">
+    <a-image
+      id="mainImage"
+      src="#enemyImg"
+      position="0 0 0"
+      width="1.6"
+      height="0.9"
+      visible="true">
+    </a-image>
+
+    <a-video
+      id="mainVideo"
+      src="#dayVideo"
+      position="0 0 0"
+      width="1.6"
+      height="0.9"
+      visible="false">
+    </a-video>
+  </a-entity>
+</a-scene>
+
+  <script>
+    const infoTitle = document.getElementById("infoTitle");
+    const infoText = document.getElementById("infoText");
+
+    const mainImage = document.getElementById("mainImage");
+    const mainVideo = document.getElementById("mainVideo");
+
+    const dayVideo = document.getElementById("dayVideo");
+    const nightVideo = document.getElementById("nightVideo");
+
+    const btnEnemy = document.getElementById("btnEnemy");
+    const btnDay = document.getElementById("btnDay");
+    const btnNight = document.getElementById("btnNight");
+
+    function setActive(button) {
+      btnEnemy.classList.remove("active");
+      btnDay.classList.remove("active");
+      btnNight.classList.remove("active");
+      button.classList.add("active");
+    }
+
+    function stopAllVideos() {
+      dayVideo.pause();
+      nightVideo.pause();
+      dayVideo.currentTime = 0;
+      nightVideo.currentTime = 0;
+    }
+
+    function showEnemy() {
+      setActive(btnEnemy);
+
+      infoTitle.innerText = "敌军来袭";
+      infoText.innerText = "当边墙守军发现敌军逼近时，守军立即警戒，并准备通过烽、燧等方式传递军情。";
+
+      stopAllVideos();
+
+      mainVideo.setAttribute("visible", "false");
+      mainImage.setAttribute("visible", "true");
+    }
+
+    function showDay() {
+      setActive(btnDay);
+
+      infoTitle.innerText = "昼烽：白天生烟";
+      infoText.innerText = "白日传警称为“烽”。守军发现敌情后，通过燃烟或举旗形成可视信号，将军情传向相邻烽火台。";
+
+      stopAllVideos();
+
+      mainImage.setAttribute("visible", "false");
+      mainVideo.setAttribute("visible", "true");
+      mainVideo.setAttribute("src", "#dayVideo");
+
+      dayVideo.volume = 1;
+      dayVideo.currentTime = 0;
+      dayVideo.play().catch(() => {
+        alert("请再点击一次“白天生烟”播放视频。");
+      });
+    }
+
+    function showNight() {
+      setActive(btnNight);
+
+      infoTitle.innerText = "夜燧：夜晚生火";
+      infoText.innerText = "夜间传警称为“燧”。守军发现敌情后，通过举火示警，使军情在夜色中继续传递。";
+
+      stopAllVideos();
+
+      mainImage.setAttribute("visible", "false");
+      mainVideo.setAttribute("visible", "true");
+      mainVideo.setAttribute("src", "#nightVideo");
+
+      nightVideo.volume = 1;
+      nightVideo.currentTime = 0;
+      nightVideo.play().catch(() => {
+        alert("请再点击一次“夜晚生火”播放视频。");
+      });
+    }
+  </script>
+</body>
+</html>
